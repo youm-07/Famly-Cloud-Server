@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Family Member - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 1rem auto;">
+    <div class="card-title">
+        <div>Edit Family Member (@{{ target_user.username }})</div>
+        <a href="/admin/family-members" class="btn btn-secondary btn-sm">&larr; Back</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="/admin/family-members/edit/{{ target_user.id }}" class="form-grid">
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" value="@{{ target_user.username }}" disabled style="background-color: #f1f5f9; cursor: not-allowed;">
+        </div>
+
+        <div class="form-group">
+            <label for="display_name">Display Name</label>
+            <input type="text" id="display_name" name="display_name" value="{{ target_user.display_name }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="new_password">New Password (leave blank to keep current)</label>
+            <input type="password" id="new_password" name="new_password" placeholder="Enter new password (optional)" autocomplete="new-password">
+        </div>
+
+        {% if target_user.id != g.current_user.id %}
+        <div class="form-group">
+            <label for="is_active">Account Status</label>
+            <select id="is_active" name="is_active">
+                <option value="1" {% if target_user.is_active %}selected{% endif %}>Active</option>
+                <option value="0" {% if not target_user.is_active %}selected{% endif %}>Inactive (Deactivated)</option>
+            </select>
+        </div>
+        {% endif %}
+
+        <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+            <button type="submit" class="btn btn-primary" style="flex: 1;">Save Changes</button>
+            <a href="/admin/family-members" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

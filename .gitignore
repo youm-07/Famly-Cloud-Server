@@ -18,6 +18,11 @@ ENV/
 # Storage folder for user files (don't commit uploaded content)
 storage/
 
+# Logs and PID files
+logs/
+*.log
+server.pid
+
 # System / IDE files
 .DS_Store
 Thumbs.db

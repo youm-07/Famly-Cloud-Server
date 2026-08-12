@@ -7,8 +7,51 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <div class="container">
+    {% if session.get('user_id') %}
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                Family Cloud
+                <span class="brand-badge">Private</span>
+            </a>
+            
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+                &#9776; Menu
+            </button>
+
+            <ul class="nav-links" id="navLinks">
+                <li><a href="/dashboard" class="{% if request.path == '/dashboard' or request.path == '/' %}active{% endif %}">Home</a></li>
+                <li><a href="/files" class="{% if request.path == '/files' %}active{% endif %}">{% if g.current_user and g.current_user.is_admin %}Files{% else %}My Files{% endif %}</a></li>
+                <li><a href="/photos" class="{% if request.path == '/photos' %}active{% endif %}">Photos</a></li>
+                <li><a href="/videos" class="{% if request.path == '/videos' %}active{% endif %}">Videos</a></li>
+                
+                {% if g.current_user and g.current_user.is_admin %}
+                <li><a href="/admin/family-members" class="{% if '/admin/family-members' in request.path %}active{% endif %}">Family Members</a></li>
+                {% endif %}
+                
+                <li><a href="/account" class="{% if request.path == '/account' %}active{% endif %}">Account</a></li>
+                <li><a href="/logout" style="color: var(--danger-color);">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="main-content">
         {% block content %}{% endblock %}
-    </div>
+    </main>
+
+    <footer class="footer">
+        <div>{{ app_name }} v{{ app_version | default('1.0.0') }} &bull; Private Family Server</div>
+    </footer>
+
+    <script>
+        const toggleBtn = document.getElementById('navToggle');
+        const navLinks = document.getElementById('navLinks');
+        if (toggleBtn && navLinks) {
+            toggleBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+        }
+    </script>
 </body>
 </html>

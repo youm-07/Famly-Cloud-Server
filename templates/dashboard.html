@@ -3,16 +3,15 @@
 {% block title %}Dashboard - {{ app_name }}{% endblock %}
 
 {% block content %}
-<div class="card card-wide">
-    <div class="header-bar">
-        <div class="user-info-header">
-            <div class="avatar-fallback">{{ user.display_name[0] | upper }}</div>
-            <div>
-                <h2>Welcome, {{ user.display_name }}</h2>
-                <div class="user-meta">@{{ user.username }}</div>
+<div class="card">
+    <div class="card-title">
+        <div>
+            Welcome, {{ user.display_name }}
+            <div style="font-size: 0.85rem; font-weight: normal; color: var(--text-muted);">
+                Logged in as @{{ user.username }} ({% if user.is_admin %}Administrator{% else %}Family Member{% endif %})
             </div>
         </div>
-        <a href="/logout" class="btn btn-outline-danger">Logout</a>
+        <a href="/account" class="btn btn-secondary btn-sm">Manage Account</a>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -25,114 +24,36 @@
       {% endif %}
     {% endwith %}
 
-    <div class="info-grid">
-        <div class="info-item">
-            <span class="info-label">Account Role</span>
-            <span class="info-value">
-                {% if user.is_admin %}
-                    <span class="badge badge-admin">Administrator</span>
-                {% else %}
-                    <span class="badge badge-member">Family Member</span>
-                {% endif %}
-            </span>
+    <h2 style="font-size: 1rem; margin-bottom: 0.75rem; color: var(--text-main);">Storage Summary</h2>
+    <div class="metrics-grid">
+        <div class="metric-box">
+            <div class="metric-label">Total Capacity</div>
+            <div class="metric-value">{{ stats.total_storage }}</div>
         </div>
-
-        <div class="info-item">
-            <span class="info-label">Account Status</span>
-            <span class="info-value">
-                {% if user.is_active %}
-                    <span class="text-success">&bull; Active</span>
-                {% else %}
-                    <span class="text-danger">&bull; Deactivated</span>
-                {% endif %}
-            </span>
+        <div class="metric-box">
+            <div class="metric-label">Used Space</div>
+            <div class="metric-value">{{ stats.used_storage }}</div>
         </div>
-
-        <div class="info-item">
-            <span class="info-label">User ID</span>
-            <span class="info-value">#{{ user.id }}</span>
+        <div class="metric-box">
+            <div class="metric-label">Free Space</div>
+            <div class="metric-value">{{ stats.free_storage }}</div>
         </div>
     </div>
 
-    {% if user.is_admin %}
-    <div class="admin-section">
-        <h3>Create New Family Account</h3>
-        <p class="subtitle" style="margin-bottom: 1rem;">Add a new user account for a family member</p>
-        
-        <form method="POST" action="/admin/users/create" class="form-grid" style="margin-bottom: 2rem;">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
-                <div class="form-group">
-                    <label for="new_username">Username</label>
-                    <input type="text" id="new_username" name="username" required placeholder="e.g. mom">
-                </div>
-                <div class="form-group">
-                    <label for="new_display_name">Display Name</label>
-                    <input type="text" id="new_display_name" name="display_name" placeholder="e.g. Mom">
-                </div>
-                <div class="form-group">
-                    <label for="new_password">Password</label>
-                    <input type="password" id="new_password" name="password" required placeholder="Password">
-                </div>
-            </div>
-            <button type="submit" class="btn btn-primary" style="width: auto; align-self: start;">Create Account</button>
-        </form>
-
-        <h3>Family Members Management</h3>
-        <p class="subtitle" style="margin-bottom: 1rem;">Manage access for existing family member accounts</p>
-
-        <div class="table-responsive">
-            <table class="user-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>User</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for u in all_users %}
-                    <tr>
-                        <td>#{{ u.id }}</td>
-                        <td>
-                            <strong>{{ u.display_name }}</strong><br>
-                            <small class="text-muted">@{{ u.username }}</small>
-                        </td>
-                        <td>
-                            {% if u.is_admin %}
-                                <span class="badge badge-sm badge-admin">Admin</span>
-                            {% else %}
-                                <span class="badge badge-sm badge-member">Member</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if u.is_active %}
-                                <span class="text-success">Active</span>
-                            {% else %}
-                                <span class="text-warning">Deactivated</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if u.id != user.id %}
-                                <form method="POST" action="/admin/users/toggle" style="display:inline;">
-                                    <input type="hidden" name="user_id" value="{{ u.id }}">
-                                    {% if u.is_active %}
-                                        <button type="submit" class="btn-sm btn-outline-danger">Deactivate</button>
-                                    {% else %}
-                                        <button type="submit" class="btn-sm btn-outline-success">Activate Account</button>
-                                    {% endif %}
-                                </form>
-                            {% else %}
-                                <small class="text-muted">(You)</small>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <h2 style="font-size: 1rem; margin-bottom: 0.75rem; color: var(--text-main);">Item Counts</h2>
+    <div class="metrics-grid">
+        <div class="metric-box">
+            <div class="metric-label">Total Files</div>
+            <div class="metric-value">{{ stats.files_count }}</div>
+        </div>
+        <div class="metric-box">
+            <div class="metric-label">Photos</div>
+            <div class="metric-value">{{ stats.photos_count }}</div>
+        </div>
+        <div class="metric-box">
+            <div class="metric-label">Videos</div>
+            <div class="metric-value">{{ stats.videos_count }}</div>
         </div>
     </div>
-    {% endif %}
 </div>
 {% endblock %}

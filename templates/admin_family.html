@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Family Members - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-title">
+        <div>
+            Family Members Management
+            <div style="font-size: 0.85rem; font-weight: normal; color: var(--text-muted);">
+                Manage user accounts for your family members
+            </div>
+        </div>
+        <a href="/admin/family-members/create" class="btn btn-primary btn-sm">+ Create Family Account</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Display Name</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td><strong>@{{ u.username }}</strong></td>
+                    <td>{{ u.display_name }}</td>
+                    <td>
+                        {% if u.is_admin %}
+                            <span class="status-badge badge-admin">Admin</span>
+                        {% else %}
+                            <span class="status-badge badge-member">Member</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="status-badge badge-active">Active</span>
+                        {% else %}
+                            <span class="status-badge badge-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td style="color: var(--text-muted); font-size: 0.85rem;">{{ u.created_at }}</td>
+                    <td>
+                        <div style="display: flex; gap: 0.35rem; align-items: center;">
+                            <a href="/admin/family-members/edit/{{ u.id }}" class="btn btn-secondary btn-sm">Edit</a>
+                            
+                            {% if u.id != g.current_user.id %}
+                                <form method="POST" action="/admin/family-members/toggle" style="display:inline;">
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    {% if u.is_active %}
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--warning-color);">Deactivate</button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--success-color);">Activate</button>
+                                    {% endif %}
+                                </form>
+
+                                {% if not (u.id == 1 or (u.is_admin and u.username == 'admin')) %}
+                                <form method="POST" action="/admin/family-members/delete/{{ u.id }}" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete user @{{ u.username }}?');">
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                                {% endif %}
+                            {% else %}
+                                <span style="color: var(--text-muted); font-size: 0.8rem;">(You)</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

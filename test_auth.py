@@ -7,7 +7,7 @@ from database import get_db, init_db
 
 class TestLocalAuthentication(unittest.TestCase):
     def setUp(self):
-        """Set up test environment and Flask test client with a fresh temporary SQLite database."""
+        """Set up test environment and Flask test client with a fresh temporary database."""
         self.db_fd, self.db_path = tempfile.mkstemp(suffix='.db')
         
         # Ensure NO Google environment variables exist
@@ -69,7 +69,7 @@ class TestLocalAuthentication(unittest.TestCase):
         # Log out
         res = self.client.get('/logout', follow_redirects=True)
         self.assertEqual(res.status_code, 200)
-        self.assertIn(b'You have been logged out', res.data)
+        self.assertIn(b'logged out', res.data)
         # Verify access to dashboard is blocked
         dash_res = self.client.get('/dashboard')
         self.assertEqual(dash_res.status_code, 302)
@@ -79,13 +79,13 @@ class TestLocalAuthentication(unittest.TestCase):
         """Verify inactive users are rejected during login."""
         res = self.client.post('/login', data={'username': 'inactive_user', 'password': 'Pass123!'}, follow_redirects=True)
         self.assertEqual(res.status_code, 200)
-        self.assertIn(b'Your account is deactivated', res.data)
+        self.assertIn(b'Account is inactive', res.data)
 
     def test_6_admin_authentication_and_protection(self):
         """Test admin login and verification that non-admins cannot access admin endpoints."""
         # Non-admin john attempts admin toggle
         self.client.post('/login', data={'username': 'john', 'password': 'JohnPass123!'})
-        toggle_res = self.client.post('/admin/users/toggle', data={'user_id': self.inactive_id}, follow_redirects=True)
+        toggle_res = self.client.post('/admin/family-members/toggle', data={'user_id': self.inactive_id}, follow_redirects=True)
         self.assertIn(b'Administrator access required', toggle_res.data)
 
     def test_7_admin_can_create_family_account(self):
@@ -94,10 +94,11 @@ class TestLocalAuthentication(unittest.TestCase):
         self.client.post('/login', data={'username': 'admin', 'password': 'AdminPass123!'})
         
         # Create new user 'mom'
-        create_res = self.client.post('/admin/users/create', data={
+        create_res = self.client.post('/admin/family-members/create', data={
             'username': 'mom',
             'display_name': 'Mom',
-            'password': 'MomPassword123!'
+            'password': 'MomPassword123!',
+            'confirm_password': 'MomPassword123!'
         }, follow_redirects=True)
         self.assertEqual(create_res.status_code, 200)
         self.assertIn(b"created successfully", create_res.data)

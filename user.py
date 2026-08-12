@@ -1,4 +1,6 @@
 import sqlite3
+import shutil
+import os
 from werkzeug.security import generate_password_hash, check_password_hash
 
 def create_user(db_conn, username, password, display_name=None, is_admin=0, is_active=1):
@@ -57,8 +59,8 @@ def verify_password(stored_hash, raw_password):
         return False
     return check_password_hash(stored_hash, raw_password)
 
-def update_user(db_conn, user_id, display_name=None, password=None):
-    """Update user's display name or password."""
+def update_user(db_conn, user_id, display_name=None, password=None, is_active=None):
+    """Update user's profile info, password, or active status."""
     updates = []
     params = []
     
@@ -70,6 +72,10 @@ def update_user(db_conn, user_id, display_name=None, password=None):
         updates.append("password_hash = ?")
         params.append(generate_password_hash(password))
 
+    if is_active is not None:
+        updates.append("is_active = ?")
+        params.append(1 if is_active else 0)
+
     if not updates:
         return False
         
@@ -80,6 +86,18 @@ def update_user(db_conn, user_id, display_name=None, password=None):
     cursor.execute(query, tuple(params))
     db_conn.commit()
     return cursor.rowcount > 0
+
+def change_user_password(db_conn, user_id, current_password, new_password):
+    """Change user password after verifying the current password."""
+    user = get_user_by_id(db_conn, user_id)
+    if not user:
+        raise ValueError("User not found")
+    if not verify_password(user['password_hash'], current_password):
+        raise ValueError("Current password is incorrect")
+    if not new_password:
+        raise ValueError("New password cannot be empty")
+        
+    return update_user(db_conn, user_id, password=new_password)
 
 def deactivate_user(db_conn, user_id):
     """Deactivate a user account (sets is_active = 0)."""
@@ -95,8 +113,72 @@ def activate_user(db_conn, user_id):
     db_conn.commit()
     return cursor.rowcount > 0
 
+def delete_user(db_conn, user_id, requesting_user_id):
+    """
+    Deletes a family member account with safety checks.
+    Cannot delete self or the main admin account (ID 1).
+    """
+    if user_id == requesting_user_id:
+        raise ValueError("You cannot delete your own account")
+        
+    target = get_user_by_id(db_conn, user_id)
+    if not target:
+        raise ValueError("User not found")
+        
+    if target['id'] == 1 or (target['is_admin'] and target['username'] == 'admin'):
+        raise ValueError("The primary administrator account cannot be deleted")
+
+    cursor = db_conn.cursor()
+    cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    db_conn.commit()
+    return cursor.rowcount > 0
+
 def get_all_users(db_conn):
     """Retrieve all family users (for admin management)."""
     cursor = db_conn.cursor()
     cursor.execute("SELECT id, username, display_name, is_active, is_admin, created_at FROM users ORDER BY id ASC")
     return cursor.fetchall()
+
+def get_dashboard_summary(storage_dir, db_conn, user_id=None, is_admin=False):
+    """
+    Calculate storage disk usage statistics and item counts for files, photos, videos.
+    Extremely lightweight for 2 GB RAM hardware.
+    """
+    # Disk Usage
+    try:
+        total_b, used_b, free_b = shutil.disk_usage(storage_dir)
+    except Exception:
+        total_b, used_b, free_b = 64 * 1024**3, 0, 64 * 1024**3
+
+    def format_size(bytes_val):
+        gb = bytes_val / (1024 ** 3)
+        if gb >= 1.0:
+            return f"{gb:.1f} GB"
+        mb = bytes_val / (1024 ** 2)
+        return f"{mb:.1f} MB"
+
+    # Item counts from SQLite files table
+    cursor = db_conn.cursor()
+    if is_admin:
+        cursor.execute("SELECT file_type, COUNT(*) as cnt FROM files GROUP BY file_type")
+    else:
+        cursor.execute("SELECT file_type, COUNT(*) as cnt FROM files WHERE user_id = ? OR is_shared = 1 GROUP BY file_type", (user_id,))
+        
+    type_counts = dict(cursor.fetchall())
+    
+    # Query total files count
+    if is_admin:
+        cursor.execute("SELECT COUNT(*) FROM files")
+    else:
+        cursor.execute("SELECT COUNT(*) FROM files WHERE user_id = ? OR is_shared = 1", (user_id,))
+        
+    total_files_count = cursor.fetchone()[0]
+
+    return {
+        'total_storage': format_size(total_b),
+        'used_storage': format_size(used_b),
+        'free_storage': format_size(free_b),
+        'files_count': total_files_count,
+        'photos_count': type_counts.get('photo', 0) + type_counts.get('image', 0),
+        'videos_count': type_counts.get('video', 0)
+    }

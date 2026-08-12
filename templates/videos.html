@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Videos - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-title">
+        <div>
+            Videos
+            <div style="font-size: 0.85rem; font-weight: normal; color: var(--text-muted);">
+                Your private family video library
+            </div>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Mobile Video Upload Toolbar -->
+    <div style="background-color: #ffffff; border: 1px solid var(--border-light); border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
+        <form method="POST" action="/videos/upload" enctype="multipart/form-data" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <label for="video_input" class="btn btn-secondary btn-sm" style="margin: 0; cursor: pointer;">Choose Video(s)</label>
+            <input type="file" id="video_input" name="files" accept="video/*" multiple required style="font-size: 0.85rem;">
+            <button type="submit" class="btn btn-primary btn-sm">Upload Video(s)</button>
+        </form>
+    </div>
+
+    {% if not videos %}
+    <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎬</div>
+        <h3 style="color: var(--text-main); margin-bottom: 0.5rem;">No Videos Found</h3>
+        <p style="max-width: 400px; margin: 0 auto; font-size: 0.9rem;">
+            Upload home videos using the button above to start your private video library.
+        </p>
+    </div>
+    {% else %}
+    <!-- Classic Video Cards List -->
+    <div class="video-list">
+        {% for v in videos %}
+        <div class="video-card">
+            <div class="video-player-container">
+                <video controls preload="metadata" class="video-player">
+                    <source src="/media/view/{{ v.id }}" type="{{ v.mime_type or 'video/mp4' }}">
+                    Your browser does not support HTML5 video streaming.
+                </video>
+            </div>
+            
+            <div class="video-info">
+                <div class="video-title">🎬 {{ v.original_name }}</div>
+                <div class="video-meta">
+                    <span>Size: {{ format_bytes(v.file_size) }}</span> &bull; 
+                    <span>Date: {{ v.created_at }}</span>
+                </div>
+                
+                <div class="video-actions">
+                    <a href="/files/download/{{ v.id }}" class="btn btn-primary btn-sm">Download</a>
+                    <form method="POST" action="/files/delete/{{ v.id }}" style="display: inline;" onsubmit="return confirm('Delete video {{ v.original_name }}?');">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.video-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.video-card {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background-color: #ffffff;
+}
+
+.video-player-container {
+    background-color: #0f172a;
+    width: 100%;
+}
+
+.video-player {
+    width: 100%;
+    max-height: 240px;
+    display: block;
+}
+
+.video-info {
+    padding: 0.75rem 1rem;
+}
+
+.video-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    word-break: break-word;
+    margin-bottom: 0.25rem;
+}
+
+.video-meta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+}
+
+.video-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+</style>
+{% endblock %}

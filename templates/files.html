@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}My Files - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-title">
+        <div>
+            My Files
+            <div style="font-size: 0.85rem; font-weight: normal; color: var(--text-muted);">
+                Manage your private files and folders
+            </div>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Breadcrumb Navigation -->
+    <div style="background-color: #f8fafc; border: 1px solid var(--border-light); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin-bottom: 1rem; font-size: 0.9rem;">
+        <a href="/files" style="text-decoration: none; color: var(--primary-color); font-weight: 600;">Root (My Files)</a>
+        {% for b in breadcrumbs %}
+            <span style="color: var(--text-muted); margin: 0 0.25rem;">/</span>
+            <a href="/files?folder_id={{ b.id }}" style="text-decoration: none; color: var(--primary-color);">{{ b.name }}</a>
+        {% endfor %}
+    </div>
+
+    <!-- Action Toolbar (Upload & Create Folder) -->
+    <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; background-color: #ffffff; border: 1px solid var(--border-light); border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
+        <!-- Upload Form -->
+        <form method="POST" action="/files/upload" enctype="multipart/form-data" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            {% if current_folder_id %}
+                <input type="hidden" name="folder_id" value="{{ current_folder_id }}">
+            {% endif %}
+            <input type="file" name="files" multiple required style="font-size: 0.85rem;">
+            <button type="submit" class="btn btn-primary btn-sm">Upload File(s)</button>
+        </form>
+
+        <!-- New Folder Form -->
+        <form method="POST" action="/folders/create" style="display: flex; align-items: center; gap: 0.5rem;">
+            {% if current_folder_id %}
+                <input type="hidden" name="parent_id" value="{{ current_folder_id }}">
+            {% endif %}
+            <input type="text" name="name" required placeholder="New folder name" style="padding: 0.25rem 0.5rem; font-size: 0.85rem; border: 1px solid var(--border-color); border-radius: 4px;">
+            <button type="submit" class="btn btn-secondary btn-sm">+ Create Folder</button>
+        </form>
+    </div>
+
+    <!-- Files & Folders Table -->
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 40%;">Name</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Modified</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if not subfolders and not files %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                        This folder is empty. Upload files or create subfolders above.
+                    </td>
+                </tr>
+                {% endif %}
+
+                <!-- Subfolders -->
+                {% for f in subfolders %}
+                <tr>
+                    <td>
+                        <a href="/files?folder_id={{ f.id }}" style="text-decoration: none; color: var(--text-main); font-weight: 600; display: flex; align-items: center; gap: 0.4rem;">
+                            📁 {{ f.name }}
+                        </a>
+                    </td>
+                    <td><span class="status-badge badge-member">Folder</span></td>
+                    <td style="color: var(--text-muted);">&mdash;</td>
+                    <td style="color: var(--text-muted); font-size: 0.85rem;">{{ f.created_at }}</td>
+                    <td style="text-align: right;">
+                        <div style="display: flex; justify-content: flex-end; gap: 0.35rem;">
+                            <a href="/files?folder_id={{ f.id }}" class="btn btn-secondary btn-sm">Open</a>
+                            
+                            <!-- Inline Rename Folder Toggle -->
+                            <button type="button" onclick="toggleRename('folder-{{ f.id }}')" class="btn btn-secondary btn-sm">Rename</button>
+                            
+                            <form method="POST" action="/folders/delete/{{ f.id }}" style="display: inline;" onsubmit="return confirm('Delete empty folder {{ f.name }}?');">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+
+                        <!-- Hidden Rename Form -->
+                        <div id="folder-{{ f.id }}" style="display: none; margin-top: 0.4rem;">
+                            <form method="POST" action="/folders/rename/{{ f.id }}" style="display: flex; gap: 0.25rem; justify-content: flex-end;">
+                                <input type="text" name="name" value="{{ f.name }}" required style="font-size: 0.8rem; padding: 0.2rem 0.4rem;">
+                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                <!-- Files -->
+                {% for item in files %}
+                <tr>
+                    <td>
+                        <a href="/files/download/{{ item.id }}" style="text-decoration: none; color: var(--primary-color); font-weight: 500; display: flex; align-items: center; gap: 0.4rem;">
+                            {% if item.file_type == 'photo' %}🖼️
+                            {% elif item.file_type == 'video' %}🎬
+                            {% else %}📄{% endif %}
+                            {{ item.original_name }}
+                        </a>
+                    </td>
+                    <td><span class="status-badge badge-active">{{ item.file_type | upper }}</span></td>
+                    <td>{{ format_bytes(item.file_size) }}</td>
+                    <td style="color: var(--text-muted); font-size: 0.85rem;">{{ item.created_at }}</td>
+                    <td style="text-align: right;">
+                        <div style="display: flex; justify-content: flex-end; gap: 0.35rem;">
+                            <a href="/files/download/{{ item.id }}" class="btn btn-primary btn-sm">Download</a>
+                            <button type="button" onclick="toggleRename('file-{{ item.id }}')" class="btn btn-secondary btn-sm">Rename</button>
+                            
+                            <form method="POST" action="/files/delete/{{ item.id }}" style="display: inline;" onsubmit="return confirm('Delete file {{ item.original_name }}?');">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+
+                        <!-- Hidden Rename Form -->
+                        <div id="file-{{ item.id }}" style="display: none; margin-top: 0.4rem;">
+                            <form method="POST" action="/files/rename/{{ item.id }}" style="display: flex; gap: 0.25rem; justify-content: flex-end;">
+                                <input type="text" name="new_name" value="{{ item.original_name }}" required style="font-size: 0.8rem; padding: 0.2rem 0.4rem;">
+                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function toggleRename(id) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        }
+    }
+</script>
+{% endblock %}
