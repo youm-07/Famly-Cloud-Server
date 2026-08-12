@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block title %}Server Error - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="error-code" style="color: var(--error-color);">500</div>
+    <h1>Internal Server Error</h1>
+    <p class="subtitle">Something went wrong on the server. Please try again later.</p>
+    <a href="/" class="btn-link">&larr; Return to Homepage</a>
+</div>
+{% endblock %}

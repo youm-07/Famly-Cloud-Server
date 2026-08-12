@@ -1,0 +1,25 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local environment & secrets
+.env
+.venv
+env/
+venv/
+ENV/
+
+# SQLite databases (transient / dev DBs)
+*.db
+*.sqlite
+*.sqlite3
+
+# Storage folder for user files (don't commit uploaded content)
+storage/
+
+# System / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

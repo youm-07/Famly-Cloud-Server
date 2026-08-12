@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card card-wide">
+    <div class="header-bar">
+        <div class="user-info-header">
+            {% if user.picture %}
+                <img src="{{ user.picture }}" alt="Profile" class="avatar">
+            {% else %}
+                <div class="avatar-fallback">{{ user.display_name[0] | upper }}</div>
+            {% endif %}
+            <div>
+                <h2>Welcome, {{ user.display_name }}</h2>
+                <div class="user-meta">@{{ user.username }}</div>
+            </div>
+        </div>
+        <a href="/logout" class="btn btn-outline-danger">Logout</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="info-grid">
+        <div class="info-item">
+            <span class="info-label">Login Method</span>
+            <span class="info-value">
+                {% if login_method == 'google' %}
+                    <span class="badge badge-google">Google Account</span>
+                {% else %}
+                    <span class="badge badge-local">Local Account</span>
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="info-item">
+            <span class="info-label">Account Role</span>
+            <span class="info-value">
+                {% if user.is_admin %}
+                    <span class="badge badge-admin">Administrator</span>
+                {% else %}
+                    <span class="badge badge-member">Family Member</span>
+                {% endif %}
+            </span>
+        </div>
+
+        {% if user.email %}
+        <div class="info-item">
+            <span class="info-label">Linked Email</span>
+            <span class="info-value">{{ user.email }}</span>
+        </div>
+        {% endif %}
+
+        <div class="info-item">
+            <span class="info-label">Account Status</span>
+            <span class="info-value">
+                {% if user.is_active %}
+                    <span class="text-success">&bull; Active</span>
+                {% else %}
+                    <span class="text-danger">&bull; Pending Approval</span>
+                {% endif %}
+            </span>
+        </div>
+    </div>
+
+    {% if user.is_admin and all_users %}
+    <div class="admin-section">
+        <h3>User Management (Admin Control)</h3>
+        <p class="subtitle" style="margin-bottom: 1rem;">Manage family members and approve Google accounts</p>
+        
+        <div class="table-responsive">
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in all_users %}
+                    <tr>
+                        <td>#{{ u.id }}</td>
+                        <td>
+                            <strong>{{ u.display_name }}</strong><br>
+                            <small class="text-muted">@{{ u.username }} {% if u.email %}({{ u.email }}){% endif %}</small>
+                        </td>
+                        <td>
+                            {% if u.google_sub %}
+                                <span class="badge badge-sm badge-google">Google</span>
+                            {% else %}
+                                <span class="badge badge-sm badge-local">Local</span>
+                            {% endif %}
+                            {% if u.is_admin %}<span class="badge badge-sm badge-admin">Admin</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="text-success">Active</span>
+                            {% else %}
+                                <span class="text-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.id != user.id %}
+                                <form method="POST" action="/admin/users/toggle" style="display:inline;">
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    {% if u.is_active %}
+                                        <button type="submit" class="btn-sm btn-outline-danger">Deactivate</button>
+                                    {% else %}
+                                        <button type="submit" class="btn-sm btn-outline-success">Approve / Activate</button>
+                                    {% endif %}
+                                </form>
+                            {% else %}
+                                <small class="text-muted">(You)</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
