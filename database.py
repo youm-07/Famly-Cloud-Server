@@ -22,7 +22,7 @@ def close_db(e=None):
         db.close()
 
 def init_db(app):
-    """Initialize database, apply schema, migration columns, and ensure storage directories exist."""
+    """Initialize database, apply schema, ensure migration columns, and create storage directories."""
     db_path = app.config['DATABASE_PATH']
     storage_dir = app.config['STORAGE_DIR']
 
@@ -39,7 +39,7 @@ def init_db(app):
             with open(schema_path, mode='r', encoding='utf-8') as f:
                 db.executescript(f.read())
 
-            # Ensure new columns exist for existing tables (migration support)
+            # Ensure required columns exist for existing tables
             cursor = db.cursor()
             cursor.execute("PRAGMA table_info(users);")
             columns = [row[1] for row in cursor.fetchall()]
@@ -48,15 +48,6 @@ def init_db(app):
                 cursor.execute("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT '';")
             if 'is_active' not in columns:
                 cursor.execute("ALTER TABLE users ADD COLUMN is_active INTEGER DEFAULT 1;")
-            if 'google_sub' not in columns:
-                cursor.execute("ALTER TABLE users ADD COLUMN google_sub TEXT;")
-            if 'email' not in columns:
-                cursor.execute("ALTER TABLE users ADD COLUMN email TEXT;")
-            if 'picture' not in columns:
-                cursor.execute("ALTER TABLE users ADD COLUMN picture TEXT;")
-
-            # Create unique index for google_sub if not exists
-            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL;")
 
         db.commit()
         db.close()

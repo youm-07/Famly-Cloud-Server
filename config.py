@@ -19,12 +19,6 @@ class Config:
     # Max Upload Size (500 MB)
     MAX_CONTENT_LENGTH = 500 * 1024 * 1024
 
-    # Google OAuth 2.0 Credentials
-    GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
-    GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
-    GOOGLE_REDIRECT_URI = os.environ.get('GOOGLE_REDIRECT_URI', 'http://127.0.0.1:5000/auth/google/callback')
-    GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configuration"
-
 class DevelopmentConfig(Config):
     DEBUG = True
 

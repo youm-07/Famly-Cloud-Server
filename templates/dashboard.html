@@ -6,11 +6,7 @@
 <div class="card card-wide">
     <div class="header-bar">
         <div class="user-info-header">
-            {% if user.picture %}
-                <img src="{{ user.picture }}" alt="Profile" class="avatar">
-            {% else %}
-                <div class="avatar-fallback">{{ user.display_name[0] | upper }}</div>
-            {% endif %}
+            <div class="avatar-fallback">{{ user.display_name[0] | upper }}</div>
             <div>
                 <h2>Welcome, {{ user.display_name }}</h2>
                 <div class="user-meta">@{{ user.username }}</div>
@@ -31,17 +27,6 @@
 
     <div class="info-grid">
         <div class="info-item">
-            <span class="info-label">Login Method</span>
-            <span class="info-value">
-                {% if login_method == 'google' %}
-                    <span class="badge badge-google">Google Account</span>
-                {% else %}
-                    <span class="badge badge-local">Local Account</span>
-                {% endif %}
-            </span>
-        </div>
-
-        <div class="info-item">
             <span class="info-label">Account Role</span>
             <span class="info-value">
                 {% if user.is_admin %}
@@ -52,37 +37,56 @@
             </span>
         </div>
 
-        {% if user.email %}
-        <div class="info-item">
-            <span class="info-label">Linked Email</span>
-            <span class="info-value">{{ user.email }}</span>
-        </div>
-        {% endif %}
-
         <div class="info-item">
             <span class="info-label">Account Status</span>
             <span class="info-value">
                 {% if user.is_active %}
                     <span class="text-success">&bull; Active</span>
                 {% else %}
-                    <span class="text-danger">&bull; Pending Approval</span>
+                    <span class="text-danger">&bull; Deactivated</span>
                 {% endif %}
             </span>
         </div>
+
+        <div class="info-item">
+            <span class="info-label">User ID</span>
+            <span class="info-value">#{{ user.id }}</span>
+        </div>
     </div>
 
-    {% if user.is_admin and all_users %}
+    {% if user.is_admin %}
     <div class="admin-section">
-        <h3>User Management (Admin Control)</h3>
-        <p class="subtitle" style="margin-bottom: 1rem;">Manage family members and approve Google accounts</p>
+        <h3>Create New Family Account</h3>
+        <p class="subtitle" style="margin-bottom: 1rem;">Add a new user account for a family member</p>
         
+        <form method="POST" action="/admin/users/create" class="form-grid" style="margin-bottom: 2rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
+                <div class="form-group">
+                    <label for="new_username">Username</label>
+                    <input type="text" id="new_username" name="username" required placeholder="e.g. mom">
+                </div>
+                <div class="form-group">
+                    <label for="new_display_name">Display Name</label>
+                    <input type="text" id="new_display_name" name="display_name" placeholder="e.g. Mom">
+                </div>
+                <div class="form-group">
+                    <label for="new_password">Password</label>
+                    <input type="password" id="new_password" name="password" required placeholder="Password">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: auto; align-self: start;">Create Account</button>
+        </form>
+
+        <h3>Family Members Management</h3>
+        <p class="subtitle" style="margin-bottom: 1rem;">Manage access for existing family member accounts</p>
+
         <div class="table-responsive">
             <table class="user-table">
                 <thead>
                     <tr>
                         <th>ID</th>
                         <th>User</th>
-                        <th>Type</th>
+                        <th>Role</th>
                         <th>Status</th>
                         <th>Action</th>
                     </tr>
@@ -93,21 +97,20 @@
                         <td>#{{ u.id }}</td>
                         <td>
                             <strong>{{ u.display_name }}</strong><br>
-                            <small class="text-muted">@{{ u.username }} {% if u.email %}({{ u.email }}){% endif %}</small>
+                            <small class="text-muted">@{{ u.username }}</small>
                         </td>
                         <td>
-                            {% if u.google_sub %}
-                                <span class="badge badge-sm badge-google">Google</span>
+                            {% if u.is_admin %}
+                                <span class="badge badge-sm badge-admin">Admin</span>
                             {% else %}
-                                <span class="badge badge-sm badge-local">Local</span>
+                                <span class="badge badge-sm badge-member">Member</span>
                             {% endif %}
-                            {% if u.is_admin %}<span class="badge badge-sm badge-admin">Admin</span>{% endif %}
                         </td>
                         <td>
                             {% if u.is_active %}
                                 <span class="text-success">Active</span>
                             {% else %}
-                                <span class="text-warning">Pending</span>
+                                <span class="text-warning">Deactivated</span>
                             {% endif %}
                         </td>
                         <td>
@@ -117,7 +120,7 @@
                                     {% if u.is_active %}
                                         <button type="submit" class="btn-sm btn-outline-danger">Deactivate</button>
                                     {% else %}
-                                        <button type="submit" class="btn-sm btn-outline-success">Approve / Activate</button>
+                                        <button type="submit" class="btn-sm btn-outline-success">Activate Account</button>
                                     {% endif %}
                                 </form>
                             {% else %}
