@@ -1,4 +1,10 @@
 import os
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 from flask import Flask, jsonify, render_template, request, redirect, url_for, session, flash, g, send_from_directory, abort
 from werkzeug.middleware.proxy_fix import ProxyFix
 from config import config
@@ -54,7 +60,7 @@ def create_app(config_name=None):
     app.config.from_object(config.get(config_name, config['default']))
 
     if app.config.get('USE_PROXY'):
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1, x_prefix=1)
 
     # Register DB teardown handler and init DB
     register_db_handlers(app)

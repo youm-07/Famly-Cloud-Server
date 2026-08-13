@@ -24,9 +24,18 @@ class Config:
     SESSION_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'false').lower() in ('true', '1', 'yes')
 
+    # Cloudflare Tunnel / Public Hostname Configuration
+    PUBLIC_HOSTNAME = os.environ.get('PUBLIC_HOSTNAME', 'cloud.speakme.in').strip()
+
     # Allowed Host headers
     raw_allowed = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,192.168.1.14,cloud.speakme.in')
-    ALLOWED_HOSTS = [h.strip() for h in raw_allowed.split(',') if h.strip()]
+    allowed_list = [h.strip() for h in raw_allowed.split(',') if h.strip()]
+    if PUBLIC_HOSTNAME and PUBLIC_HOSTNAME not in allowed_list:
+        allowed_list.append(PUBLIC_HOSTNAME)
+    ALLOWED_HOSTS = allowed_list
+
+    # Preferred URL scheme for generated URLs (https behind Cloudflare Tunnel)
+    PREFERRED_URL_SCHEME = os.environ.get('PREFERRED_URL_SCHEME', 'https' if os.environ.get('USE_PROXY', 'false').lower() in ('true', '1', 'yes') else 'http')
 
     # Login Rate Limiting (in-memory, lightweight)
     MAX_LOGIN_ATTEMPTS = int(os.environ.get('MAX_LOGIN_ATTEMPTS', 5))

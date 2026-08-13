@@ -81,6 +81,7 @@ All HTTP responses include:
 | `SECRET_KEY` | `dev-secret-key...` | `random-64-char-hex-string` | Secret key for session signing (REQUIRED in prod) |
 | `FLASK_ENV` | `development` | `production` | App mode (`development` or `production`) |
 | `PORT` | `5000` | `5000` | Local web server listening port |
+| `PUBLIC_HOSTNAME` | `cloud.speakme.in` | `cloud.speakme.in` | Official public domain name |
 | `SESSION_COOKIE_SECURE` | `false` | `true` | Enforces HTTPS-only cookies |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,192.168.1.14,cloud.speakme.in` | `cloud.speakme.in` | Valid Host headers permitted by server |
 | `MAX_LOGIN_ATTEMPTS` | `5` | `5` | Failed attempts before lockout |
@@ -105,6 +106,7 @@ All HTTP responses include:
   ```env
   FLASK_ENV=production
   SECRET_KEY=<strong-random-secret>
+  PUBLIC_HOSTNAME=cloud.speakme.in
   SESSION_COOKIE_SECURE=true
   ALLOWED_HOSTS=cloud.speakme.in
   USE_PROXY=true
