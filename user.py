@@ -139,46 +139,130 @@ def get_all_users(db_conn):
     cursor.execute("SELECT id, username, display_name, is_active, is_admin, created_at FROM users ORDER BY id ASC")
     return cursor.fetchall()
 
+def format_bytes_human(size):
+    """Format bytes into human-readable string."""
+    if size <= 0:
+        return "0 B"
+    if size < 1024:
+        return f"{size} B"
+    elif size < 1024 * 1024:
+        return f"{size / 1024:.1f} KB"
+    elif size < 1024 * 1024 * 1024:
+        return f"{size / (1024 * 1024):.1f} MB"
+    else:
+        return f"{size / (1024 * 1024 * 1024):.1f} GB"
+
 def get_dashboard_summary(storage_dir, db_conn, user_id=None, is_admin=False):
     """
-    Calculate storage disk usage statistics and item counts for files, photos, videos.
+    Calculate detailed storage disk usage statistics, system vs family cloud breakdown,
+    file category sizes, and per-user family member storage statistics.
     Extremely lightweight for 2 GB RAM hardware.
     """
-    # Disk Usage
     try:
-        total_b, used_b, free_b = shutil.disk_usage(storage_dir)
+        total_b, total_used_b, free_b = shutil.disk_usage(storage_dir)
     except Exception:
-        total_b, used_b, free_b = 64 * 1024**3, 0, 64 * 1024**3
+        total_b, total_used_b, free_b = 64 * 1024**3, 0, 64 * 1024**3
 
-    def format_size(bytes_val):
-        gb = bytes_val / (1024 ** 3)
-        if gb >= 1.0:
-            return f"{gb:.1f} GB"
-        mb = bytes_val / (1024 ** 2)
-        return f"{mb:.1f} MB"
-
-    # Item counts from SQLite files table
     cursor = db_conn.cursor()
+
+    # Query total family cloud user files storage (sum of file_size in bytes)
+    cursor.execute("SELECT COALESCE(SUM(file_size), 0) FROM files")
+    total_cloud_files_b = cursor.fetchone()[0]
+
+    # Non-cloud system & apps usage = total_used_b - total_cloud_files_b
+    system_apps_b = max(0, total_used_b - total_cloud_files_b)
+
+    # Calculate percentage breakdown of total device storage
+    system_pct = round((system_apps_b / total_b) * 100, 1) if total_b > 0 else 0.0
+    cloud_pct = round((total_cloud_files_b / total_b) * 100, 1) if total_b > 0 else 0.0
+    free_pct = max(0.0, round(100.0 - system_pct - cloud_pct, 1))
+
+    # Category size breakdown (photos, videos, files/documents)
     if is_admin:
-        cursor.execute("SELECT file_type, COUNT(*) as cnt FROM files GROUP BY file_type")
+        cursor.execute("""
+            SELECT 
+                COALESCE(SUM(CASE WHEN file_type IN ('photo', 'image') THEN file_size ELSE 0 END), 0) as photos_bytes,
+                COALESCE(SUM(CASE WHEN file_type IN ('photo', 'image') THEN 1 ELSE 0 END), 0) as photos_count,
+                COALESCE(SUM(CASE WHEN file_type = 'video' THEN file_size ELSE 0 END), 0) as videos_bytes,
+                COALESCE(SUM(CASE WHEN file_type = 'video' THEN 1 ELSE 0 END), 0) as videos_count,
+                COALESCE(SUM(CASE WHEN file_type NOT IN ('photo', 'image', 'video') THEN file_size ELSE 0 END), 0) as docs_bytes,
+                COALESCE(SUM(CASE WHEN file_type NOT IN ('photo', 'image', 'video') THEN 1 ELSE 0 END), 0) as docs_count,
+                COUNT(*) as total_count
+            FROM files
+        """)
     else:
-        cursor.execute("SELECT file_type, COUNT(*) as cnt FROM files WHERE user_id = ? OR is_shared = 1 GROUP BY file_type", (user_id,))
-        
-    type_counts = dict(cursor.fetchall())
-    
-    # Query total files count
+        cursor.execute("""
+            SELECT 
+                COALESCE(SUM(CASE WHEN file_type IN ('photo', 'image') THEN file_size ELSE 0 END), 0) as photos_bytes,
+                COALESCE(SUM(CASE WHEN file_type IN ('photo', 'image') THEN 1 ELSE 0 END), 0) as photos_count,
+                COALESCE(SUM(CASE WHEN file_type = 'video' THEN file_size ELSE 0 END), 0) as videos_bytes,
+                COALESCE(SUM(CASE WHEN file_type = 'video' THEN 1 ELSE 0 END), 0) as videos_count,
+                COALESCE(SUM(CASE WHEN file_type NOT IN ('photo', 'image', 'video') THEN file_size ELSE 0 END), 0) as docs_bytes,
+                COALESCE(SUM(CASE WHEN file_type NOT IN ('photo', 'image', 'video') THEN 1 ELSE 0 END), 0) as docs_count,
+                COUNT(*) as total_count
+            FROM files
+            WHERE user_id = ? OR is_shared = 1
+        """, (user_id,))
+
+    cat_row = cursor.fetchone()
+
+    photos_b = cat_row[0]
+    photos_cnt = cat_row[1]
+    videos_b = cat_row[2]
+    videos_cnt = cat_row[3]
+    docs_b = cat_row[4]
+    docs_cnt = cat_row[5]
+    total_files_count = cat_row[6]
+
+    # Detailed per-user family member breakdown for admins
+    user_breakdown = []
     if is_admin:
-        cursor.execute("SELECT COUNT(*) FROM files")
-    else:
-        cursor.execute("SELECT COUNT(*) FROM files WHERE user_id = ? OR is_shared = 1", (user_id,))
-        
-    total_files_count = cursor.fetchone()[0]
+        cursor.execute("""
+            SELECT u.id, u.username, u.display_name, u.is_admin, u.is_active,
+                   COUNT(f.id) as total_files,
+                   COALESCE(SUM(f.file_size), 0) as total_bytes,
+                   COALESCE(SUM(CASE WHEN f.file_type IN ('photo', 'image') THEN 1 ELSE 0 END), 0) as photos_cnt,
+                   COALESCE(SUM(CASE WHEN f.file_type = 'video' THEN 1 ELSE 0 END), 0) as videos_cnt,
+                   COALESCE(SUM(CASE WHEN f.file_type NOT IN ('photo', 'image', 'video') THEN 1 ELSE 0 END), 0) as docs_cnt
+            FROM users u
+            LEFT JOIN files f ON u.id = f.user_id
+            GROUP BY u.id
+            ORDER BY total_bytes DESC, u.id ASC
+        """)
+        user_rows = cursor.fetchall()
+        for row in user_rows:
+            u_bytes = row['total_bytes']
+            u_pct = round((u_bytes / total_cloud_files_b) * 100, 1) if total_cloud_files_b > 0 else 0.0
+            user_breakdown.append({
+                'id': row['id'],
+                'username': row['username'],
+                'display_name': row['display_name'],
+                'is_admin': bool(row['is_admin']),
+                'is_active': bool(row['is_active']),
+                'total_files': row['total_files'],
+                'total_bytes': u_bytes,
+                'total_formatted': format_bytes_human(u_bytes),
+                'photos_count': row['photos_cnt'],
+                'videos_count': row['videos_cnt'],
+                'docs_count': row['docs_cnt'],
+                'percent_of_cloud': u_pct
+            })
 
     return {
-        'total_storage': format_size(total_b),
-        'used_storage': format_size(used_b),
-        'free_storage': format_size(free_b),
+        'total_storage': format_bytes_human(total_b),
+        'total_used_storage': format_bytes_human(total_used_b),
+        'free_storage': format_bytes_human(free_b),
+        'cloud_files_storage': format_bytes_human(total_cloud_files_b),
+        'system_apps_storage': format_bytes_human(system_apps_b),
+        'system_pct': system_pct,
+        'cloud_pct': cloud_pct,
+        'free_pct': free_pct,
         'files_count': total_files_count,
-        'photos_count': type_counts.get('photo', 0) + type_counts.get('image', 0),
-        'videos_count': type_counts.get('video', 0)
+        'photos_count': photos_cnt,
+        'photos_storage': format_bytes_human(photos_b),
+        'videos_count': videos_cnt,
+        'videos_storage': format_bytes_human(videos_b),
+        'docs_count': docs_cnt,
+        'docs_storage': format_bytes_human(docs_b),
+        'user_breakdown': user_breakdown
     }
