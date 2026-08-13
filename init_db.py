@@ -29,13 +29,52 @@ def init_db(config_name=None):
             conn.executescript(f.read())
             
         cursor = conn.cursor()
+
+        # Migrate 'users' table
         cursor.execute("PRAGMA table_info(users);")
-        columns = [row[1] for row in cursor.fetchall()]
-        
-        if 'display_name' not in columns:
+        user_cols = [row[1] for row in cursor.fetchall()]
+        if 'display_name' not in user_cols:
             cursor.execute("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT '';")
-        if 'is_active' not in columns:
+        if 'is_active' not in user_cols:
             cursor.execute("ALTER TABLE users ADD COLUMN is_active INTEGER DEFAULT 1;")
+        if 'is_admin' not in user_cols:
+            cursor.execute("ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0;")
+        if 'created_at' not in user_cols:
+            cursor.execute("ALTER TABLE users ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;")
+
+        # Migrate 'folders' table
+        cursor.execute("PRAGMA table_info(folders);")
+        folder_cols = [row[1] for row in cursor.fetchall()]
+        if folder_cols:
+            if 'parent_id' not in folder_cols:
+                cursor.execute("ALTER TABLE folders ADD COLUMN parent_id INTEGER;")
+            if 'is_shared' not in folder_cols:
+                cursor.execute("ALTER TABLE folders ADD COLUMN is_shared INTEGER DEFAULT 0;")
+            if 'created_at' not in folder_cols:
+                cursor.execute("ALTER TABLE folders ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;")
+
+        # Migrate 'files' table
+        cursor.execute("PRAGMA table_info(files);")
+        file_cols = [row[1] for row in cursor.fetchall()]
+        if file_cols:
+            if 'stored_name' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN stored_name TEXT NOT NULL DEFAULT '';")
+            if 'file_path' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN file_path TEXT NOT NULL DEFAULT '';")
+            if 'file_size' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN file_size INTEGER NOT NULL DEFAULT 0;")
+            if 'file_type' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN file_type TEXT NOT NULL DEFAULT 'file';")
+            if 'mime_type' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN mime_type TEXT NOT NULL DEFAULT 'application/octet-stream';")
+            if 'folder_id' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN folder_id INTEGER;")
+            if 'is_shared' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN is_shared INTEGER DEFAULT 0;")
+            if 'created_at' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;")
+            if 'updated_at' not in file_cols:
+                cursor.execute("ALTER TABLE files ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;")
 
         conn.commit()
         print("[+] Database schema verified and applied safely. Existing data preserved.")

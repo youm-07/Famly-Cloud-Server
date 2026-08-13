@@ -19,6 +19,8 @@ class TestLocalAuthentication(unittest.TestCase):
 
         from app import create_app
         self.app = create_app('development')
+        self.app.config['TESTING'] = True
+        self.app.config['WTF_CSRF_ENABLED'] = False
         self.app.config['DATABASE_PATH'] = self.db_path
         
         # Initialize DB schema on the temporary test database path
@@ -79,7 +81,7 @@ class TestLocalAuthentication(unittest.TestCase):
         """Verify inactive users are rejected during login."""
         res = self.client.post('/login', data={'username': 'inactive_user', 'password': 'Pass123!'}, follow_redirects=True)
         self.assertEqual(res.status_code, 200)
-        self.assertIn(b'Account is inactive', res.data)
+        self.assertIn(b'Invalid username or password', res.data)
 
     def test_6_admin_authentication_and_protection(self):
         """Test admin login and verification that non-admins cannot access admin endpoints."""

@@ -20,6 +20,7 @@
     {% endwith %}
 
     <form method="POST" action="/admin/family-members/create" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
             <label for="username">Username</label>
             <input type="text" id="username" name="username" required placeholder="e.g. sister" autocomplete="username">

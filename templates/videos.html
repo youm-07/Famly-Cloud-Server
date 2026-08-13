@@ -26,6 +26,7 @@
     <!-- Mobile Video Upload Toolbar -->
     <div style="background-color: #ffffff; border: 1px solid var(--border-light); border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
         <form method="POST" action="/videos/upload" enctype="multipart/form-data" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="video_input" class="btn btn-secondary btn-sm" style="margin: 0; cursor: pointer;">Choose Video(s)</label>
             <input type="file" id="video_input" name="files" accept="video/*" multiple required style="font-size: 0.85rem;">
             <button type="submit" class="btn btn-primary btn-sm">Upload Video(s)</button>
@@ -62,6 +63,7 @@
                 <div class="video-actions">
                     <a href="/files/download/{{ v.id }}" class="btn btn-primary btn-sm">Download</a>
                     <form method="POST" action="/files/delete/{{ v.id }}" style="display: inline;" onsubmit="return confirm('Delete video {{ v.original_name }}?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                     </form>
                 </div>

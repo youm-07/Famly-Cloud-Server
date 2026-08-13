@@ -19,14 +19,42 @@ class Config:
     # Max Upload Size (500 MB)
     MAX_CONTENT_LENGTH = 500 * 1024 * 1024
 
+    # Security & Session Settings
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'false').lower() in ('true', '1', 'yes')
+
+    # Allowed Host headers
+    raw_allowed = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,192.168.1.14,cloud.speakme.in')
+    ALLOWED_HOSTS = [h.strip() for h in raw_allowed.split(',') if h.strip()]
+
+    # Login Rate Limiting (in-memory, lightweight)
+    MAX_LOGIN_ATTEMPTS = int(os.environ.get('MAX_LOGIN_ATTEMPTS', 5))
+    LOGIN_LOCKOUT_SECONDS = int(os.environ.get('LOGIN_LOCKOUT_SECONDS', 300))
+
+    # Reverse Proxy / Cloudflare Tunnel flag
+    USE_PROXY = os.environ.get('USE_PROXY', 'false').lower() in ('true', '1', 'yes')
+
 class DevelopmentConfig(Config):
     DEBUG = True
 
 class ProductionConfig(Config):
     DEBUG = False
 
+    def __init__(self):
+        super().__init__()
+        secret = os.environ.get('SECRET_KEY')
+        insecure_defaults = [
+            'dev-secret-key-change-in-production',
+            'change-this-to-a-secure-random-secret-key',
+            'change-this-to-a-long-random-secret'
+        ]
+        if not secret or secret in insecure_defaults or len(secret) < 16:
+            raise RuntimeError("Production environment requires a strong SECRET_KEY environment variable (at least 16 random characters).")
+
 config = {
     'development': DevelopmentConfig,
     'production': ProductionConfig,
     'default': DevelopmentConfig
 }
+

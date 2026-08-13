@@ -26,8 +26,9 @@ def validate_safe_path(base_dir, relative_path):
     if not relative_path:
         return os.path.realpath(base_dir)
 
-    # Remove any null bytes or control characters
-    relative_path = relative_path.replace('\x00', '')
+    # Check for null bytes or control characters
+    if '\x00' in relative_path:
+        raise PermissionError("Access Denied: Null byte detected in path.")
     
     canonical_base = os.path.realpath(base_dir)
     target_path = os.path.realpath(os.path.join(canonical_base, relative_path))
@@ -63,6 +64,12 @@ def save_uploaded_file(db_conn, storage_dir, user_id, file_obj, folder_id=None):
     Streams uploaded file to disk and records metadata in SQLite.
     Does NOT load entire file into RAM (suitable for Samsung M01 Core 2 GB RAM).
     """
+    if folder_id is not None:
+        cursor = db_conn.cursor()
+        cursor.execute("SELECT id FROM folders WHERE id = ? AND user_id = ?", (folder_id, user_id))
+        if not cursor.fetchone():
+            raise ValueError("Target folder not found or access denied.")
+
     raw_name = file_obj.filename or "unnamed_file"
     clean_name = sanitize_filename_input(raw_name)
     
@@ -107,9 +114,11 @@ def create_folder(db_conn, user_id, name, parent_id=None):
     if not name:
         raise ValueError("Folder name cannot be empty")
     
-    # Check duplicate folder name in same parent
     cursor = db_conn.cursor()
     if parent_id:
+        cursor.execute("SELECT id FROM folders WHERE id = ? AND user_id = ?", (parent_id, user_id))
+        if not cursor.fetchone():
+            raise ValueError("Parent folder not found or access denied")
         cursor.execute("SELECT id FROM folders WHERE user_id = ? AND parent_id = ? AND name = ?", (user_id, parent_id, name))
     else:
         cursor.execute("SELECT id FROM folders WHERE user_id = ? AND parent_id IS NULL AND name = ?", (user_id, name))

@@ -1,7 +1,17 @@
 import os
-from flask import Flask, jsonify, render_template, request, redirect, url_for, session, flash, g, send_from_directory
+from flask import Flask, jsonify, render_template, request, redirect, url_for, session, flash, g, send_from_directory, abort
+from werkzeug.middleware.proxy_fix import ProxyFix
 from config import config
 from database import init_db, register_db_handlers, get_db
+from security import (
+    generate_csrf_token,
+    validate_csrf,
+    get_client_ip,
+    is_ip_locked_out,
+    record_failed_login,
+    clear_failed_logins,
+    validate_host_header
+)
 from user import (
     create_user,
     get_user_by_username,
@@ -43,9 +53,48 @@ def create_app(config_name=None):
     app = Flask(__name__)
     app.config.from_object(config.get(config_name, config['default']))
 
+    if app.config.get('USE_PROXY'):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
     # Register DB teardown handler and init DB
     register_db_handlers(app)
     init_db(app)
+
+    @app.context_processor
+    def inject_csrf_token():
+        return dict(csrf_token=generate_csrf_token)
+
+    @app.before_request
+    def security_before_request():
+        if not validate_host_header(request):
+            return "Invalid Host header.", 400
+
+        if not validate_csrf(request):
+            return "CSRF token missing or invalid.", 400
+
+    @app.after_request
+    def security_after_request(response):
+        # HTTP Security Headers
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob:; "
+            "media-src 'self' blob:; "
+            "object-src 'none'; "
+            "frame-ancestors 'self';"
+        )
+        
+        # Cache-Control for private/authenticated routes
+        private_paths = ('/dashboard', '/files', '/photos', '/videos', '/account', '/admin', '/folders', '/media')
+        if session.get('user_id') or any(request.path.startswith(p) for p in private_paths):
+            response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            response.headers['Pragma'] = 'no-cache'
+
+        return response
 
     # Routes
     @app.route('/')
@@ -61,9 +110,7 @@ def create_app(config_name=None):
     @app.route('/health')
     def health():
         return jsonify({
-            'status': 'ok',
-            'app_name': app.config['APP_NAME'],
-            'version': app.config['APP_VERSION']
+            'status': 'ok'
         }), 200
 
     @app.route('/login', methods=['GET', 'POST'])
@@ -71,28 +118,36 @@ def create_app(config_name=None):
         if session.get('user_id'):
             return redirect(url_for('dashboard'))
 
+        client_ip = get_client_ip(request)
+
         if request.method == 'POST':
+            if is_ip_locked_out(client_ip):
+                flash("Too many failed login attempts. Please try again later.", "error")
+                return render_template('login.html', app_name=app.config['APP_NAME']), 429
+
             username = request.form.get('username', '').strip()
             password = request.form.get('password', '')
 
             if not username or not password:
+                record_failed_login(client_ip)
                 flash("Please enter username and password.", "error")
                 return render_template('login.html', app_name=app.config['APP_NAME'])
 
             db = get_db()
             user = get_user_by_username(db, username)
 
-            if not user or not user['password_hash'] or not verify_password(user['password_hash'], password):
+            if not user or not user['password_hash'] or not verify_password(user['password_hash'], password) or not user['is_active']:
+                record_failed_login(client_ip)
                 flash("Invalid username or password.", "error")
                 return render_template('login.html', app_name=app.config['APP_NAME'])
 
-            if not user['is_active']:
-                flash("Account is inactive.", "warning")
-                return render_template('login.html', app_name=app.config['APP_NAME'])
+            # Successful login clears failed-attempt counter
+            clear_failed_logins(client_ip)
 
             # Log user in securely
             session.clear()
             session['user_id'] = user['id']
+            generate_csrf_token()
             
             next_page = request.args.get('next')
             if next_page and next_page.startswith('/'):
@@ -128,6 +183,13 @@ def create_app(config_name=None):
         folder_id = request.args.get('folder_id', type=int)
         db = get_db()
         user_id = g.current_user['id']
+
+        if folder_id is not None:
+            cursor = db.cursor()
+            cursor.execute("SELECT id FROM folders WHERE id = ? AND user_id = ?", (folder_id, user_id))
+            if not cursor.fetchone():
+                flash("Folder not found or access denied.", "error")
+                return redirect(url_for('files_view'))
 
         subfolders, files = get_folder_contents(db, user_id, folder_id=folder_id)
         breadcrumbs = get_breadcrumbs(db, user_id, folder_id=folder_id)

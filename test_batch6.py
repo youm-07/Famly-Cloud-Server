@@ -17,6 +17,8 @@ class TestBatch6MediaStorage(unittest.TestCase):
 
         from app import create_app
         self.app = create_app('development')
+        self.app.config['TESTING'] = True
+        self.app.config['WTF_CSRF_ENABLED'] = False
         self.app.config['DATABASE_PATH'] = self.db_path
         self.app.config['STORAGE_DIR'] = self.storage_dir
         

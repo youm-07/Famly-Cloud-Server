@@ -62,6 +62,7 @@
                             
                             {% if u.id != g.current_user.id %}
                                 <form method="POST" action="/admin/family-members/toggle" style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="user_id" value="{{ u.id }}">
                                     {% if u.is_active %}
                                         <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--warning-color);">Deactivate</button>
@@ -72,6 +73,7 @@
 
                                 {% if not (u.id == 1 or (u.is_admin and u.username == 'admin')) %}
                                 <form method="POST" action="/admin/family-members/delete/{{ u.id }}" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete user @{{ u.username }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                 </form>
                                 {% endif %}

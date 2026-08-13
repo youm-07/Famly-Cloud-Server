@@ -20,6 +20,7 @@
     {% endwith %}
 
     <form method="POST" action="/admin/family-members/edit/{{ target_user.id }}" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
             <label>Username</label>
             <input type="text" value="@{{ target_user.username }}" disabled style="background-color: #f1f5f9; cursor: not-allowed;">

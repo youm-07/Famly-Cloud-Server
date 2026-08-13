@@ -36,6 +36,7 @@
 
     <h3 style="font-size: 1rem; margin-bottom: 1rem; color: var(--text-main);">Update Display Name</h3>
     <form method="POST" action="/account/update-profile" class="form-grid" style="margin-bottom: 2rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
             <label for="display_name">Display Name</label>
             <input type="text" id="display_name" name="display_name" value="{{ user.display_name }}" required>
@@ -45,6 +46,7 @@
 
     <h3 style="font-size: 1rem; margin-bottom: 1rem; color: var(--text-main); border-top: 1px solid var(--border-light); padding-top: 1.25rem;">Change Password</h3>
     <form method="POST" action="/account/change-password" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
             <label for="current_password">Current Password</label>
             <input type="password" id="current_password" name="current_password" required autocomplete="current-password">

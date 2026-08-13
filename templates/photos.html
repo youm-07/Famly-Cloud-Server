@@ -26,6 +26,7 @@
     <!-- Mobile Photo Upload Toolbar -->
     <div style="background-color: #ffffff; border: 1px solid var(--border-light); border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
         <form method="POST" action="/photos/upload" enctype="multipart/form-data" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="photo_input" class="btn btn-secondary btn-sm" style="margin: 0; cursor: pointer;">Choose Photo(s)</label>
             <input type="file" id="photo_input" name="files" accept="image/*" multiple required style="font-size: 0.85rem;">
             <button type="submit" class="btn btn-primary btn-sm">Upload Photo(s)</button>
@@ -71,6 +72,7 @@
             <a id="modalDownload" href="#" class="btn btn-primary btn-sm">Download</a>
             
             <form id="modalDeleteForm" method="POST" action="" style="display: inline;" onsubmit="return confirm('Delete this photo?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-danger btn-sm">Delete</button>
             </form>
             

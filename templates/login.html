@@ -19,6 +19,7 @@
         {% endwith %}
 
         <form method="POST" action="/login" class="form-grid">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="username">Username</label>
                 <input type="text" id="username" name="username" required placeholder="Enter username" autocomplete="username" autofocus>

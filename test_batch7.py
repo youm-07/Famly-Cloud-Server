@@ -22,6 +22,8 @@ class TestBatch7DeploymentSystem(unittest.TestCase):
 
         from app import create_app
         self.app = create_app('development')
+        self.app.config['TESTING'] = True
+        self.app.config['WTF_CSRF_ENABLED'] = False
         self.app.config['DATABASE_PATH'] = self.db_path
         self.app.config['STORAGE_DIR'] = self.storage_dir
         
@@ -43,12 +45,12 @@ class TestBatch7DeploymentSystem(unittest.TestCase):
                 pass
 
     def test_13_health_endpoint_responds(self):
-        """Verify /health endpoint returns HTTP 200 with status ok."""
+        """Verify /health endpoint returns HTTP 200 with status ok and minimal info."""
         res = self.client.get('/health')
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
         self.assertEqual(data['status'], 'ok')
-        self.assertIn('version', data)
+        self.assertNotIn('version', data)
 
     def test_9_10_11_deployment_preserves_env_db_and_storage(self):
         """Verify deployment files (.env, *.db, storage/) remain strictly untouched."""
